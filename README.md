@@ -50,8 +50,8 @@
 
 **Preview** | 카메라를 통해 손가락을 인식하여 카드를 뒤집는 <u>카드 메모리 게임</u>을 할 수 있는 웹사이트입니다.
 
-**Development Duration** | 
+[**Website**](https://my-cat-memory-game.vercel.app) | 완성된 웹 화면입니다.
 
-[**Website**]() | 완성된 웹 화면입니다.
+[**Project Detail**](https://app.notion.com/p/VIBE-CODING-415ea5f89127805cbe70d85a1d27d77f?source=copy_link#415ea5f89127805594bff042dbb9d0b2) | Notion으로 연결됩니다.
 
-[**Project Detail**]() | Notion으로 연결됩니다.
+### 03. 
