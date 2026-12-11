@@ -42,6 +42,8 @@
 
 [**Project Detail**](https://app.notion.com/p/40fea5f89127807d8b70e2686f682d54?source=copy_link) | Notion으로 연결됩니다.
 
+---
+
 ### 02. Kitty Memory Game
 
 **Tech Stack** | Mediapipe
@@ -53,6 +55,8 @@
 [**Website**](https://my-cat-memory-game.vercel.app) | 완성된 웹 화면입니다.
 
 [**Project Detail**](https://app.notion.com/p/VIBE-CODING-415ea5f89127805cbe70d85a1d27d77f?source=copy_link#415ea5f89127805594bff042dbb9d0b2) | Notion으로 연결됩니다.
+
+---
 
 ### 03. Draw Repeat Game
 
@@ -66,6 +70,8 @@
 
 [**Project Detail**](https://app.notion.com/p/VIBE-CODING-415ea5f89127805cbe70d85a1d27d77f?source=copy_link#433ea5f8912780ce9662c37140d4f48b) | Notion으로 연결됩니다.
 
+---
+
 ### 04. Chef Of Forest
 
 **Used AI** | Gemini
@@ -75,6 +81,8 @@
 [**Website**]() | 완성된 웹 화면입니다.
 
 [**Project Detail**]() | Notion으로 연결됩니다.
+
+---
 
 ### 05. Title
 
