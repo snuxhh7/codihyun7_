@@ -56,11 +56,33 @@
 
 ### 03. Draw Repeat Game
 
-**Tech Stack** | Canvas 2D
+**Tech Stack** | Canvas 2D API
 
 **Used AI** | Antigravity, Kiro
 
 **Preview** | 제시된 그림을 확인하세요! 도형과 색상을 활용해 <u>똑같은 그림을 따라 그리는 게임</u>의 웹사이트입니다.
+
+[**Website**](https://draw-repeat-game.vercel.app) | 완성된 웹 화면입니다.
+
+[**Project Detail**](https://app.notion.com/p/VIBE-CODING-415ea5f89127805cbe70d85a1d27d77f?source=copy_link#433ea5f8912780ce9662c37140d4f48b) | Notion으로 연결됩니다.
+
+### 04. Chef Of Forest
+
+**Used AI** | Gemini
+
+**Preview** | 다양한 장소에서 식재료를 채집하고, 손님을 맞이하세요! 다양한 동물 친구들의 요구에 따라 <u>요리를 해 주는 게임</u>의 웹사이트입니다.
+
+[**Website**]() | 완성된 웹 화면입니다.
+
+[**Project Detail**]() | Notion으로 연결됩니다.
+
+### 05. Title
+
+**Tech Stack** | 
+
+**Used AI** | 
+
+**Preview** | 
 
 [**Website**]() | 완성된 웹 화면입니다.
 

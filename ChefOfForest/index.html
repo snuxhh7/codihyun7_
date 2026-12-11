@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>숲속의 요리사</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Gaegu', cursive;
+            background-color: #fdf6e3;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        .tab-content {
+            display: none;
+            height: calc(100vh - 120px);
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pixel-card {
+            background: white;
+            border: 4px solid #5d4037;
+            border-radius: 16px;
+            box-shadow: 0 4px 0 #5d4037;
+        }
+
+        .btn-pixel {
+            background: #8d6e63;
+            color: white;
+            border: 3px solid #5d4037;
+            border-radius: 8px;
+            transition: all 0.1s;
+            cursor: pointer;
+        }
+
+        .btn-pixel:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+
+        .collectible {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+        .collectible:hover {
+            transform: scale(1.1);
+        }
+
+        @keyframes gaugeMove {
+            0% { left: 0%; }
+            100% { left: 100%; }
+        }
+
+        .gauge-pointer {
+            animation: gaugeMove 1s infinite alternate linear;
+        }
+
+        .map-bg {
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        
+        .progress-step {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 3px solid #5d4037;
+            background: #e0e0e0;
+        }
+        
+        .progress-step.active {
+            background: #ff7043;
+            transform: scale(1.2);
+        }
+        
+        .progress-step.done {
+            background: #4caf50;
+        }
+
+        .ingredient-tag {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app" class="max-w-5xl mx-auto h-screen p-4 flex flex-col">
+    <!-- Header -->
+    <header class="flex justify-between items-center mb-4 bg-[#ffecb3] p-4 rounded-2xl border-4 border-[#ffa000]">
+        <h1 class="text-3xl font-bold text-[#5d4037]">🍃 숲속 요리사</h1>
+        <div class="flex gap-2 flex-wrap justify-end">
+            <button onclick="switchTab('map')" class="btn-pixel px-4 py-1 bg-[#4caf50]">지도</button>
+            <button onclick="switchTab('kitchen')" class="btn-pixel px-4 py-1 bg-[#ff7043]">주방</button>
+            <button onclick="switchTab('inventory')" class="btn-pixel px-4 py-1 bg-[#ba68c8]">가방</button>
+            <button onclick="switchTab('recipes')" class="btn-pixel px-4 py-1 bg-[#f06292]">레시피</button>
+        </div>
+    </header>
+
+    <main class="flex-grow relative overflow-hidden">
+        <!-- Map Tab -->
+        <div id="tab-map" class="tab-content active">
+            <div id="map-selection" class="grid grid-cols-2 md:grid-cols-3 gap-4 h-full overflow-y-auto pb-8">
+                <div onclick="enterArea('forest')" class="pixel-card p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-green-50">
+                    <span class="text-6xl mb-4">🌲</span>
+                    <span class="text-2xl font-bold">비밀의 숲</span>
+                    <p class="text-sm text-center">사과, 버섯, 도토리</p>
+                </div>
+                <div onclick="enterArea('beach')" class="pixel-card p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-blue-50">
+                    <span class="text-6xl mb-4">🏖️</span>
+                    <span class="text-2xl font-bold">푸른 해변</span>
+                    <p class="text-sm text-center">물고기, 소금, 미역, 새우</p>
+                </div>
+                <div onclick="enterArea('field')" class="pixel-card p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-yellow-50">
+                    <span class="text-6xl mb-4">🌾</span>
+                    <span class="text-2xl font-bold">황금 들판</span>
+                    <p class="text-sm text-center">밀, 꿀, 딸기, 우유</p>
+                </div>
+                <div onclick="enterArea('cave')" class="pixel-card p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-purple-50">
+                    <span class="text-6xl mb-4">🦇</span>
+                    <span class="text-2xl font-bold">신비한 동굴</span>
+                    <p class="text-sm text-center">희귀 버섯, 수정 설탕, 박쥐 포자</p>
+                </div>
+                <div onclick="enterArea('mountain')" class="pixel-card p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100">
+                    <span class="text-6xl mb-4">🏔️</span>
+                    <span class="text-2xl font-bold">고공 절벽</span>
+                    <p class="text-sm text-center">약초, 고산초, 얼음 조각</p>
+                </div>
+            </div>
+
+            <div id="map-area" class="hidden h-full flex flex-col">
+                <div id="area-display" class="map-bg flex-grow rounded-xl border-4 border-[#5d4037] relative overflow-hidden"></div>
+                <button onclick="exitArea()" class="btn-pixel mt-4 py-3 w-full text-xl">마을로 돌아가기</button>
+            </div>
+        </div>
+
+        <!-- Kitchen Tab -->
+        <div id="tab-kitchen" class="tab-content">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
+                <!-- Recipe Prep Area -->
+                <div class="pixel-card p-4 flex flex-col overflow-hidden">
+                    <div class="flex justify-between items-center mb-2 border-b-2 border-dashed border-gray-300 pb-2">
+                        <h3 class="text-xl font-bold">🥣 요리 냄비</h3>
+                        <button onclick="clearPot()" class="text-sm text-red-500 underline">냄비 비우기</button>
+                    </div>
+                    <div id="selected-ingredients" class="flex-grow flex flex-wrap content-start gap-2 p-2 overflow-y-auto"></div>
+                    <div class="mt-2 p-2 bg-amber-50 rounded-lg text-sm border border-amber-200">
+                        <strong>💡 TIP:</strong> 특정 재료가 다른 재료보다 많아야 완성되는 요리도 있습니다!
+                    </div>
+                    <button id="cook-btn" onclick="startCooking()" class="btn-pixel py-4 text-2xl bg-[#ff7043] mt-2 shadow-lg">요리 시작하기!</button>
+                </div>
+
+                <!-- Customer Interaction Area -->
+                <div class="pixel-card p-4 flex flex-col items-center justify-center relative bg-[#fffdf0]">
+                    <div id="customer-area" class="text-center w-full">
+                        <div id="customer-emoji" class="text-[120px] mb-4 drop-shadow-md">🐰</div>
+                        <div class="relative px-6">
+                            <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-white px-2 text-xs font-bold border border-gray-300 rounded text-gray-500 uppercase" id="customer-name">토끼</div>
+                            <div id="customer-bubble" class="bg-white border-4 border-[#5d4037] rounded-3xl p-6 text-xl shadow-inner min-h-[120px] flex items-center justify-center">
+                                "로딩 중..."
+                            </div>
+                        </div>
+                        <div id="customer-traits" class="mt-4 flex flex-wrap justify-center gap-2"></div>
+                    </div>
+                    
+                    <!-- Minigame Overlay -->
+                    <div id="cooking-game-ui" class="hidden absolute inset-0 bg-white bg-opacity-95 flex flex-col items-center justify-center p-8 z-10 rounded-xl">
+                        <div id="cooking-status-msg" class="text-3xl font-bold mb-4 text-[#ff7043] animate-bounce text-center">작업 중...</div>
+                        <div class="flex gap-6 mb-12">
+                            <div id="step-0" class="progress-step"></div>
+                            <div id="step-1" class="progress-step"></div>
+                            <div id="step-2" class="progress-step"></div>
+                        </div>
+                        <div class="w-full max-w-md h-12 bg-gray-200 rounded-full border-4 border-[#5d4037] relative overflow-hidden">
+                            <div class="absolute h-full w-20 bg-green-400 left-1/2 -translate-x-1/2 flex items-center justify-center text-xs text-white font-bold border-x-2 border-green-600">PERFECT</div>
+                            <div id="gauge-pointer" class="gauge-pointer absolute top-0 w-3 h-full bg-red-600 shadow-xl z-20"></div>
+                        </div>
+                        <p class="mt-8 text-xl font-bold text-gray-600">스페이스바를 눌러 멈추세요!</p>
+                    </div>
+
+                    <!-- Result Overlay -->
+                    <div id="result-ui" class="hidden absolute inset-0 bg-white flex flex-col items-center justify-center p-8 z-20 text-center rounded-xl border-8 border-double border-[#ff7043]">
+                        <div id="result-emoji" class="text-8xl mb-4">🍛</div>
+                        <h2 id="result-name" class="text-3xl font-bold text-[#5d4037]">요리 이름</h2>
+                        <div id="result-rank" class="text-2xl font-black text-yellow-600 mt-2">등급: PERFECT!</div>
+                        <div class="bg-gray-50 p-4 rounded-xl mt-4 border border-gray-200 w-full italic text-lg" id="result-feedback">
+                            "피드백"
+                        </div>
+                        <button onclick="closeResult()" class="btn-pixel mt-8 px-10 py-3 text-xl bg-[#4caf50]">다음 손님 받기</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Tab -->
+        <div id="tab-inventory" class="tab-content">
+            <div class="pixel-card p-6 h-full flex flex-col">
+                <div class="flex justify-between items-end mb-4">
+                    <h3 class="text-3xl font-bold">🎒 내 가방</h3>
+                    <span class="text-gray-500" id="inv-count">0 아이템</span>
+                </div>
+                <div id="inventory-list" class="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4 overflow-y-auto pr-2 pb-10"></div>
+                <div id="inv-empty-msg" class="flex-grow flex flex-col items-center justify-center text-gray-300">
+                    <span class="text-8xl mb-4">📦</span>
+                    <p class="text-xl">가방이 비어있습니다. 지도로 떠나보세요!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recipe Tab -->
+        <div id="tab-recipes" class="tab-content">
+            <div class="pixel-card p-6 h-full flex flex-col">
+                <h3 class="text-3xl font-bold mb-4">📖 레시피 도감</h3>
+                <div id="recipe-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 overflow-y-auto pb-10"></div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-black bg-opacity-80 text-white px-8 py-3 rounded-full transform translate-y-32 transition-transform duration-300 pointer-events-none z-50 text-lg font-bold"></div>
+</div>
+
+<script>
+    const state = {
+        currentTab: 'map',
+        currentArea: null,
+        inventory: {},
+        selectedIngredients: [],
+        items: { 
+            '사과': '🍎', '버섯': '🍄', '도토리': '🌰', '물고기': '🐟', '소금': '🧂', 
+            '미역': '🌿', '새우': '🦐', '밀': '🌾', '꿀': '🍯', '딸기': '🍓', 
+            '우유': '🥛', '희귀버섯': '🍄‍🟫', '수정설탕': '💎', '박쥐포자': '🦠', 
+            '약초': '🌿', '고산초': '🌸', '얼음': '🧊'
+        },
+        recipes: [
+            { name: '사과 파이', ingredients: { '사과': 2, '밀': 1, '꿀': 1 }, emoji: '🥧' },
+            { name: '버섯 스프', ingredients: { '버섯': 2, '우유': 1, '소금': 1 }, emoji: '🥣' },
+            { name: '대왕 새우구이', ingredients: { '새우': 3, '소금': 1 }, emoji: '🍤' },
+            { name: '도토리 컵케이크', ingredients: { '도토리': 2, '밀': 1, '우유': 1, '수정설탕': 1 }, emoji: '🧁' },
+            { name: '해산물 파티', ingredients: { '물고기': 1, '새우': 1, '미역': 1, '소금': 1 }, emoji: '🍱' },
+            { name: '딸기 우유', ingredients: { '딸기': 3, '우유': 1, '수정설탕': 1 }, emoji: '🧋' },
+            { name: '빙하 빙수', ingredients: { '얼음': 2, '꿀': 1, '딸기': 1 }, emoji: '🍧' },
+            { name: '만능 약탕', ingredients: { '약초': 1, '고산초': 1, '희귀버섯': 1 }, emoji: '🧪' },
+            { name: '단짠 버섯 볶음', ingredients: { '버섯': 2, '수정설탕': 1, '소금': 1 }, emoji: '🥘' },
+            { name: '전설의 요리', ingredients: { '희귀버섯': 1, '고산초': 1, '박쥐포자': 1, '얼음': 1 }, emoji: '✨' },
+            { name: '꿀 도토리', ingredients: { '도토리': 5, '꿀': 2 }, emoji: '🥜' },
+            { name: '미역국', ingredients: { '미역': 2, '물고기': 1, '소금': 1 }, emoji: '🍲' }
+        ],
+        areaData: {
+            forest: { name: '비밀의 숲', bg: '#e8f5e9', items: ['사과', '버섯', '도토리'], color: 'text-green-700' },
+            beach: { name: '푸른 해변', bg: '#e3f2fd', items: ['물고기', '소금', '미역', '새우'], color: 'text-blue-700' },
+            field: { name: '황금 들판', bg: '#fffde7', items: ['밀', '꿀', '딸기', '우유'], color: 'text-yellow-700' },
+            cave: { name: '신비한 동굴', bg: '#f3e5f5', items: ['희귀버섯', '수정설탕', '박쥐포자'], color: 'text-purple-700' },
+            mountain: { name: '고공 절벽', bg: '#eceff1', items: ['약초', '고산초', '얼음'], color: 'text-gray-700' }
+        },
+        customers: [
+            { id: 'rabbit', name: '토끼', emoji: '🐰', likes: ['사과', '딸기'], dislikes: ['물고기'], welcome: '아삭아삭 달콤한 과일 요리가 최고야!', success: '너무 상큼해! 귀가 하늘까지 닿겠어!', fail: '윽, 과일이 아니잖아... 실망이야.' },
+            { id: 'bear', name: '반달곰', emoji: '🐻', likes: ['꿀', '물고기'], dislikes: [], welcome: '큼직하고 든든한 요리를 가져와라!', success: '크어어! 힘이 불끈 솟는다!', fail: '양이 너무 적어. 배고프다...' },
+            { id: 'squirrel', name: '다람쥐', emoji: '🐿️', likes: ['도토리', '수정설탕'], dislikes: ['소금'], welcome: '작고 소중한 도토리 요리 원해요!', success: '찍찍! 볼에 가득 담아갈래!', fail: '내 도토리가 없어... 힝.' },
+            { id: 'elephant', name: '코끼리', emoji: '🐘', likes: 'all', dislikes: [], welcome: '무조건 많이! 재료를 5개 이상 넣어줘!', success: '뿌우우! 아주 푸짐해서 만족스럽군!', fail: '이건 나한테는 간식도 안 돼.' },
+            { id: 'crocodile', name: '악어', emoji: '🐊', likes: ['물고기', '새우', '소금'], dislikes: ['딸기', '수정설탕'], welcome: '짭짤하고 거친 바다의 맛을 내놔.', success: '크으... 입맛이 확 도는군!', fail: '너무 달아! 이런 건 못 먹어!' },
+            { id: 'owl', name: '부엉이', emoji: '🦉', likes: ['약초', '희귀버섯', '고산초'], dislikes: [], welcome: '현자의 지혜가 느껴지는 심오한 맛을 원하네.', success: '정신이 맑아지는군. 훌륭해.', fail: '너무 평범하구만... 깊은 맛이 없어.' },
+            { id: 'fox', name: '여우', emoji: '🦊', likes: ['물고기', '딸기', '꿀'], dislikes: ['미역'], welcome: '화려하고 세련된 디저트가 먹고 싶어~', success: '어머, 너무 우아한 맛인걸?', fail: '디자인도 맛도 너무 투박해.' },
+            { id: 'penguin', name: '펭귄', emoji: '🐧', likes: ['얼음', '물고기', '미역'], dislikes: ['꿀'], welcome: '차가운 요리가 좋다해! 얼음을 꼭 넣어달라해!', success: '등등! 머리가 띵할 정도로 시원하다해!', fail: '미적지근해... 이건 요리가 아니라해.' },
+            { id: 'monkey', name: '원숭이', emoji: '🐒', likes: ['사과', '딸기', '우유', '밀'], dislikes: [], welcome: '신나게 먹을 수 있는 요리 부탁해!', success: '우끼끼! 정말 맛있다!', fail: '우우... 맛이 심심해.' },
+            { id: 'bat', name: '박쥐', emoji: '🦇', likes: ['박쥐포자', '희귀버섯', '수정설탕'], dislikes: ['소금'], welcome: '어둠의 에너지가 담긴 요리를 원한다...', success: '후후... 어둠이 차오르는군...', fail: '빛의 맛이 너무 강해... 괴롭다...' }
+        ],
+        cookingSteps: [
+            ["재료를 마법처럼 가공하는 중...", "뽀득뽀득 세척하고 있어요!", "칼 솜씨를 발휘하는 중!"],
+            ["불 조절이 핵심이에요!", "오븐이 뜨겁게 달궈졌어요!", "냄비가 춤을 추고 있네요!"],
+            ["마지막 데코레이션!", "향기를 입히는 중입니다.", "접시에 정성껏 담아요!"]
+        ],
+        currentStep: 0,
+        totalScore: 0,
+        currentCustomer: null,
+        isCooking: false
+    };
+
+    window.onload = () => {
+        renderInventory();
+        renderRecipes();
+        changeCustomer();
+        updateKitchenSelected();
+        
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                if (state.currentTab === 'kitchen') {
+                    if (state.isCooking) processStep();
+                    else startCooking();
+                }
+                e.preventDefault();
+            }
+        });
+    };
+
+    function switchTab(tabId) {
+        state.currentTab = tabId;
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+        if (tabId === 'inventory') renderInventory();
+        if (tabId === 'kitchen') updateKitchenSelected();
+    }
+
+    function enterArea(areaId) {
+        state.currentArea = areaId;
+        const area = state.areaData[areaId];
+        document.getElementById('map-selection').classList.add('hidden');
+        document.getElementById('map-area').classList.remove('hidden');
+        const display = document.getElementById('area-display');
+        display.style.backgroundColor = area.bg;
+        display.innerHTML = `<h2 class="absolute top-4 left-4 text-3xl font-bold ${area.color} bg-white bg-opacity-50 px-4 py-2 rounded-full border-2 border-current">${area.name}</h2>`;
+        for (let i = 0; i < 8; i++) spawnItem(area);
+    }
+
+    function spawnItem(area) {
+        if (!state.currentArea) return;
+        const display = document.getElementById('area-display');
+        const itemName = area.items[Math.floor(Math.random() * area.items.length)];
+        const itemEl = document.createElement('div');
+        itemEl.className = 'collectible absolute text-5xl p-2 select-none drop-shadow-lg';
+        itemEl.style.left = Math.random() * 85 + 5 + '%';
+        itemEl.style.top = Math.random() * 75 + 10 + '%';
+        itemEl.innerHTML = state.items[itemName];
+        itemEl.onclick = () => {
+            state.inventory[itemName] = (state.inventory[itemName] || 0) + 1;
+            itemEl.style.transform = 'scale(2) translateY(-50px)';
+            itemEl.style.opacity = '0';
+            setTimeout(() => {
+                itemEl.remove();
+                spawnItem(area);
+            }, 200);
+            showToast(`${itemName} 획득! (현재 ${state.inventory[itemName]}개)`);
+        };
+        display.appendChild(itemEl);
+    }
+
+    function exitArea() {
+        state.currentArea = null;
+        document.getElementById('map-selection').classList.remove('hidden');
+        document.getElementById('map-area').classList.add('hidden');
+    }
+
+    function renderInventory() {
+        const list = document.getElementById('inventory-list');
+        list.innerHTML = '';
+        const entries = Object.entries(state.inventory).filter(([_, count]) => count > 0);
+        document.getElementById('inv-count').innerText = `${entries.length} 종류의 재료`;
+        
+        if (entries.length === 0) {
+            document.getElementById('inv-empty-msg').classList.remove('hidden');
+        } else {
+            document.getElementById('inv-empty-msg').classList.add('hidden');
+            entries.forEach(([name, count]) => {
+                const itemBox = document.createElement('div');
+                itemBox.className = 'pixel-card p-3 flex flex-col items-center cursor-pointer hover:bg-amber-50 transition-all hover:-translate-y-1';
+                itemBox.innerHTML = `
+                    <span class="text-4xl mb-1">${state.items[name]}</span>
+                    <span class="text-sm font-bold text-center">${name}</span>
+                    <span class="bg-amber-200 text-[#5d4037] text-xs px-2 rounded-full mt-1 font-bold">${count}개</span>
+                `;
+                itemBox.onclick = () => {
+                    if(state.inventory[name] > 0) {
+                        state.inventory[name]--;
+                        state.selectedIngredients.push(name);
+                        showToast(`${name}을(를) 냄비에 넣었습니다.`);
+                        switchTab('kitchen');
+                    }
+                };
+                list.appendChild(itemBox);
+            });
+        }
+    }
+
+    function clearPot() {
+        state.selectedIngredients.forEach(name => {
+            state.inventory[name] = (state.inventory[name] || 0) + 1;
+        });
+        state.selectedIngredients = [];
+        updateKitchenSelected();
+        showToast("냄비를 비웠습니다.");
+    }
+
+    function updateKitchenSelected() {
+        const container = document.getElementById('selected-ingredients');
+        container.innerHTML = '';
+        if (state.selectedIngredients.length === 0) {
+            container.innerHTML = '<div class="flex flex-col items-center justify-center w-full mt-10 text-gray-400"><span class="text-6xl mb-2">♨️</span><p>재료를 선택해 냄비에 채워주세요!</p></div>';
+        } else {
+            state.selectedIngredients.forEach((name, idx) => {
+                const tag = document.createElement('div');
+                tag.className = 'ingredient-tag bg-white border-2 border-[#5d4037] rounded-full px-4 py-1 flex items-center gap-2 shadow-sm';
+                tag.innerHTML = `<span class="text-xl">${state.items[name]}</span> <span class="font-bold">${name}</span> <button onclick="removeFromPot(${idx})" class="text-red-500 font-black ml-1">×</button>`;
+                container.appendChild(tag);
+            });
+        }
+    }
+
+    function removeFromPot(idx) {
+        const name = state.selectedIngredients.splice(idx, 1)[0];
+        state.inventory[name] = (state.inventory[name] || 0) + 1;
+        updateKitchenSelected();
+    }
+
+    function startCooking() {
+        if (state.selectedIngredients.length === 0) return showToast("재료가 아무것도 없어요!");
+        state.isCooking = true;
+        state.currentStep = 0;
+        state.totalScore = 0;
+        document.getElementById('cooking-game-ui').classList.remove('hidden');
+        document.getElementById('cook-btn').disabled = true;
+        updateCookingUI();
+    }
+
+    function updateCookingUI() {
+        const stepMsgs = state.cookingSteps[state.currentStep];
+        document.getElementById('cooking-status-msg').innerText = stepMsgs[Math.floor(Math.random() * stepMsgs.length)];
+        for (let i = 0; i < 3; i++) {
+            const dot = document.getElementById(`step-${i}`);
+            dot.className = 'progress-step';
+            if (i < state.currentStep) dot.classList.add('done');
+            if (i === state.currentStep) dot.classList.add('active');
+        }
+    }
+
+    function processStep() {
+        if (!state.isCooking) return;
+        const pointer = document.getElementById('gauge-pointer');
+        const rect = pointer.getBoundingClientRect();
+        const parentRect = pointer.parentElement.getBoundingClientRect();
+        const pos = (rect.left - parentRect.left) / parentRect.width;
+        
+        let score = (pos > 0.42 && pos < 0.58) ? 10 : (pos > 0.25 && pos < 0.75) ? 5 : 1;
+        state.totalScore += score;
+        state.currentStep++;
+
+        if (state.currentStep >= 3) finishCooking();
+        else updateCookingUI();
+    }
+
+    function finishCooking() {
+        const ingredients = state.selectedIngredients;
+        const counts = {};
+        ingredients.forEach(i => counts[i] = (counts[i] || 0) + 1);
+        
+        let bestRecipe = null;
+        for (const recipe of state.recipes) {
+            let match = true;
+            for (const [ing, count] of Object.entries(recipe.ingredients)) {
+                if ((counts[ing] || 0) < count) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                if (!bestRecipe || Object.keys(recipe.ingredients).length > Object.keys(bestRecipe.ingredients).length) {
+                    bestRecipe = recipe;
+                }
+            }
+        }
+
+        const name = bestRecipe ? bestRecipe.name : '괴식';
+        const emoji = bestRecipe ? bestRecipe.emoji : '🤢';
+        
+        // Evaluate based on customer
+        const customer = state.currentCustomer;
+        let satisfaction = 1;
+        
+        // 1. Minigame Skill (0-30 points)
+        if (state.totalScore >= 25) satisfaction += 1.5;
+        else if (state.totalScore >= 15) satisfaction += 0.5;
+        else satisfaction -= 1;
+
+        // 2. Ingredient Preferences
+        let favoriteMatches = 0;
+        let dislikeMatches = 0;
+        
+        ingredients.forEach(i => {
+            if (customer.likes === 'all' || customer.likes.includes(i)) favoriteMatches++;
+            if (customer.dislikes.includes(i)) dislikeMatches++;
+        });
+
+        if (favoriteMatches > 0) satisfaction += 1;
+        if (dislikeMatches > 0) satisfaction -= 2;
+
+        // 3. Special Requests
+        if (customer.id === 'elephant' && ingredients.length < 5) satisfaction -= 2;
+        if (customer.id === 'penguin' && !ingredients.includes('얼음')) satisfaction -= 2;
+
+        // 4. Recipe diversity
+        if (bestRecipe) satisfaction += 1;
+
+        let rank = 'NORMAL';
+        let feedback = customer.success;
+
+        if (satisfaction >= 4) rank = 'PERFECT! ✨';
+        else if (satisfaction >= 2) rank = 'GREAT 👍';
+        else if (satisfaction >= 0.5) rank = 'GOOD 😊';
+        else {
+            rank = 'BAD... 💦';
+            feedback = customer.fail;
+        }
+
+        document.getElementById('result-emoji').innerText = emoji;
+        document.getElementById('result-name').innerText = name;
+        document.getElementById('result-rank').innerText = `최종 평가: ${rank}`;
+        document.getElementById('result-feedback').innerText = `"${feedback}"`;
+        
+        document.getElementById('result-ui').classList.remove('hidden');
+        document.getElementById('cooking-game-ui').classList.add('hidden');
+        state.isCooking = false;
+        state.selectedIngredients = [];
+    }
+
+    function closeResult() {
+        document.getElementById('result-ui').classList.add('hidden');
+        document.getElementById('cook-btn').disabled = false;
+        changeCustomer();
+        updateKitchenSelected();
+    }
+
+    function changeCustomer() {
+        state.currentCustomer = state.customers[Math.floor(Math.random() * state.customers.length)];
+        document.getElementById('customer-emoji').innerText = state.currentCustomer.emoji;
+        document.getElementById('customer-name').innerText = state.currentCustomer.name;
+        document.getElementById('customer-bubble').innerText = `"${state.currentCustomer.welcome}"`;
+        
+        const traits = document.getElementById('customer-traits');
+        traits.innerHTML = '';
+        
+        // Show preferences as hints
+        if (state.currentCustomer.likes === 'all') {
+            traits.innerHTML += `<span class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full border border-blue-200">#대식가</span>`;
+        } else {
+            state.currentCustomer.likes.forEach(l => {
+                traits.innerHTML += `<span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full border border-green-200">#좋아함: ${l}</span>`;
+            });
+        }
+        state.currentCustomer.dislikes.forEach(d => {
+            traits.innerHTML += `<span class="bg-red-100 text-red-700 text-xs px-2 py-1 rounded-full border border-red-200">#싫어함: ${d}</span>`;
+        });
+    }
+
+    function renderRecipes() {
+        const list = document.getElementById('recipe-list');
+        list.innerHTML = '';
+        state.recipes.forEach(r => {
+            const card = document.createElement('div');
+            card.className = 'pixel-card p-4 flex items-center gap-4 hover:bg-pink-50 transition-colors';
+            let ings = Object.entries(r.ingredients).map(([name, count]) => `${state.items[name]} ${name}x${count}`).join('<br>');
+            card.innerHTML = `
+                <div class="text-5xl drop-shadow-sm">${r.emoji}</div>
+                <div class="flex-grow">
+                    <div class="font-bold text-lg text-[#5d4037]">${r.name}</div>
+                    <div class="text-xs text-gray-500 leading-tight mt-1">${ings}</div>
+                </div>
+            `;
+            list.appendChild(card);
+        });
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.classList.remove('translate-y-32');
+        setTimeout(() => toast.classList.add('translate-y-32'), 2500);
+    }
+</script>
+</body>
+</html>
