@@ -54,4 +54,14 @@
 
 [**Project Detail**](https://app.notion.com/p/VIBE-CODING-415ea5f89127805cbe70d85a1d27d77f?source=copy_link#415ea5f89127805594bff042dbb9d0b2) | Notion으로 연결됩니다.
 
-### 03. 
+### 03. Draw Repeat Game
+
+**Tech Stack** | Canvas 2D
+
+**Used AI** | Antigravity, Kiro
+
+**Preview** | 제시된 그림을 확인하세요! 도형과 색상을 활용해 <u>똑같은 그림을 따라 그리는 게임</u>의 웹사이트입니다.
+
+[**Website**]() | 완성된 웹 화면입니다.
+
+[**Project Detail**]() | Notion으로 연결됩니다.

@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>도형 따라 그리기 게임</title>
+  
+  <!-- UI 스타일 -->
+  <style>
+    /* 기본 레이아웃 및 폰트 설정 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Malgun Gothic", sans-serif;
+      letter-spacing: -0.03em;
+    }
+
+    body {
+      background-color: #FFF5EE;
+      color: #2D2A26;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    .instructions {
+      font-size: 14px;
+      color: #6B5E52;
+      line-height: 1.6;
+      padding: 16px;
+      background-color: #FFF0E6;
+      border-radius: 12px;
+      border-left: 4px solid #FF7A45;
+      width: 100%;
+      text-align: left;
+      margin-top: 8px;
+    }
+
+    /* 키프레임 애니메이션 */
+    /* 메인 화면 홀더 */
+    .app-container {
+      width: 100%;
+      max-width: 880px;
+      background-color: #FFFAF5;
+      border: 1px solid #F0D9C8;
+      border-radius: 16px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      position: relative;
+      box-shadow: 0 4px 24px rgba(200, 120, 60, 0.08);
+    }
+
+    /* 상단 헤더 */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #F0D9C8;
+      padding-bottom: 16px;
+    }
+
+    .app-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #2D2A26;
+    }
+
+    .timer-display {
+      font-size: 18px;
+      font-weight: 700;
+      color: #FF7A45;
+      background-color: #FFF0E6;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid #F0D9C8;
+    }
+
+    /* 1. 시작 설정 화면 */
+    .setup-screen {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 0;
+    }
+
+    .setup-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #8C7B6E;
+    }
+
+    .options-group {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .option-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #8C7B6E;
+    }
+
+    .btn-segmented {
+      display: flex;
+      background-color: #FFF0E6;
+      border: 1px solid #F0D9C8;
+      border-radius: 16px;
+      padding: 4px;
+      width: 100%;
+    }
+
+    .btn-segmented button {
+      flex: 1;
+      background: none;
+      border: none;
+      color: #8C7B6E;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-segmented button.active {
+      background-color: #FF7A45;
+      color: #FFFFFF;
+    }
+
+    .start-btn {
+      background-color: #FF7A45;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 40px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+
+    .start-btn:hover {
+      opacity: 0.9;
+      transform: scale(1.02);
+    }
+
+    /* 2. 메인 게임 화면 */
+    .game-screen {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .game-screen {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-card {
+      background-color: #FFF5EE;
+      border: 1px solid #F0D9C8;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #8C7B6E;
+      align-self: flex-start;
+    }
+
+    .canvas-container {
+      position: relative;
+      background-color: #FFFFFF;
+      border: 2.5px solid #E8C9B0;
+      border-radius: 12px;
+      overflow: hidden;
+      width: 320px;
+      height: 320px;
+      box-shadow: 0 2px 12px rgba(200, 120, 60, 0.1);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 조작 컨트롤 툴바 */
+    .control-panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 색상 파레트 */
+    .color-picker {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #E8C9B0;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+    }
+
+    .color-btn.active {
+      border-color: #FF7A45;
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px #FF7A45, inset 0 0 0 1px rgba(0,0,0,0.08);
+    }
+
+    /* 조작 도구 버튼 */
+    .tool-btn {
+      background-color: #FFF0E6;
+      color: #2D2A26;
+      border: 1px solid #F0D9C8;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tool-btn:hover {
+      background-color: #F0D9C8;
+    }
+
+    .tool-btn.active {
+      background-color: #FF7A45;
+      border-color: #FF7A45;
+      color: #FFFFFF;
+    }
+
+    .action-btn {
+      background-color: #FF7A45;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      transition: opacity 0.2s ease;
+    }
+
+    .action-btn:hover {
+      opacity: 0.9;
+    }
+
+    /* 3. 게임 완료 결과 화면 */
+    .result-screen {
+      display: none;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .similarity-badge {
+      background-color: #FFF0E6;
+      border-radius: 50%;
+      width: 160px;
+      height: 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      border: 4px solid #FF7A45;
+      box-shadow: 0 0 24px rgba(255, 122, 69, 0.2);
+    }
+
+    .similarity-val {
+      font-size: 40px;
+      font-weight: 900;
+      color: #FF7A45;
+    }
+
+    .similarity-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #8C7B6E;
+    }
+
+    .feedback-card {
+      background-color: #FFF0E6;
+      border: 1px solid #F0D9C8;
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .feedback-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .feedback-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #FF7A45;
+    }
+
+    .feedback-desc {
+      font-size: 15px;
+      font-weight: 600;
+      color: #2D2A26;
+      line-height: 1.5;
+    }
+
+    /* 호버 색상 정보 피드백 */
+    .palette-info {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .palette-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #8C7B6E;
+    }
+
+    .color-chips {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .chip-container {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .color-chip {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 2px solid #E8C9B0;
+      transition: transform 0.2s ease;
+    }
+
+    .chip-container:hover .color-chip {
+      transform: scale(1.1);
+    }
+
+    /* 호버 툴팁 */
+    .tooltip {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(5px);
+      background-color: #2D2A26;
+      border: 1px solid #E8C9B0;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+    }
+
+    .chip-container:hover .tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 게임 중 도안 색상 힌트 영역 */
+    .target-color-hint {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .hint-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #8C7B6E;
+    }
+
+    .hint-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- UI 마크업 -->
+  <div class="app-container">
+    <div class="header">
+      <h1 class="app-title">도형 따라 그리기</h1>
+      <div id="timerDisplay" class="timer-display" style="display: none;">제한 없음</div>
+    </div>
+
+    <!-- 1. 시작 설정 화면 -->
+    <div id="setupScreen" class="setup-screen">
+      <div class="setup-title">도안 난이도와 시간 제한을 선택하세요</div>
+      
+      <div class="options-group">
+        <!-- 난이도 설정 -->
+        <div class="option-row">
+          <div class="option-label">난이도</div>
+          <div class="btn-segmented" id="difficultyGroup">
+            <button class="active" data-val="easy">하</button>
+            <button data-val="medium">중</button>
+            <button data-val="hard">상</button>
+          </div>
+        </div>
+
+        <!-- 타이머 설정 -->
+        <div class="option-row">
+          <div class="option-label">시간 제한</div>
+          <div class="btn-segmented" id="timerGroup">
+            <button class="active" data-val="none">제한 없음</button>
+            <button data-val="1">1분</button>
+            <button data-val="5">5분</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="startBtn" class="start-btn">그림 생성하기!</button>
+    </div>
+
+    <!-- 2. 게임 플레이 화면 -->
+    <div id="gameScreen" class="game-screen">
+      <!-- 왼쪽: 그리기 영역 -->
+      <div class="canvas-card">
+        <div class="card-title">내 그림 그리기</div>
+        <div class="canvas-container">
+          <canvas id="userCanvas" width="320" height="320"></canvas>
+        </div>
+
+        <div class="control-panel">
+          <!-- 도구 선택 (도형) -->
+          <div class="control-row" id="shapeGroup">
+            <button class="tool-btn active" data-shape="circle">원</button>
+            <button class="tool-btn" data-shape="rect">사각형</button>
+            <button class="tool-btn" data-shape="triangle">삼각형</button>
+          </div>
+
+          <!-- 색상 선택 -->
+          <div class="control-row">
+            <div class="color-picker" id="colorPicker">
+              <!-- JS 동적 생성 -->
+            </div>
+          </div>
+
+          <!-- 유틸리티 기능 -->
+          <div class="control-row">
+            <button class="tool-btn" id="undoBtn">실행 취소</button>
+            <button class="tool-btn" id="redoBtn">다시 실행</button>
+            <button class="tool-btn" id="clearBtn">지우기</button>
+          </div>
+        </div>
+
+        <button id="completeBtn" class="action-btn">그림 그리기 완료!</button>
+      </div>
+
+      <!-- 오른쪽: 도안 제시 영역 -->
+      <div class="canvas-card">
+        <div class="card-title">제시된 그림</div>
+        <div class="canvas-container">
+          <canvas id="targetCanvas" width="320" height="320"></canvas>
+        </div>
+        <!-- 게임 중 도안 색상 힌트 -->
+        <div class="target-color-hint">
+          <div class="hint-title">도안에 쓰인 색상 (참고하세요)</div>
+          <div class="hint-chips" id="hintColorChips">
+            <!-- JS 동적 생성 -->
+          </div>
+        </div>
+        <div class="instructions">
+          오른쪽의 타겟 도안과 최대한 비슷한 <strong>도형(원, 사각형, 삼각형)</strong> 및 <strong>색상</strong>을 선택하여 드래그 방식으로 겹쳐 그리세요.
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 결과 판정 화면 -->
+    <div id="resultScreen" class="result-screen">
+      <div class="similarity-badge">
+        <span class="similarity-val" id="similarityScore">0%</span>
+        <span class="similarity-label">일치 유사도</span>
+      </div>
+
+      <!-- 타겟 사용 색상 Hover 피드백 -->
+      <div class="palette-info">
+        <div class="palette-title">도안에 사용된 색상 정보 (마우스를 올리세요)</div>
+        <div class="color-chips" id="targetColorChips">
+          <!-- JS 동적 생성 -->
+        </div>
+      </div>
+
+      <!-- 평가 피드백 카드 -->
+      <div class="feedback-card">
+        <div class="feedback-section">
+          <div class="feedback-title">잘한 부분</div>
+          <div class="feedback-desc" id="praiseText">좋은 시도였습니다! 다음번에 더 멋진 성적을 내보세요.</div>
+        </div>
+        <div class="feedback-section">
+          <div class="feedback-title">아쉬운 부분</div>
+          <div class="feedback-desc" id="adviceText">도형 배치와 색상 일치도를 꼼꼼히 대조해 보세요.</div>
+        </div>
+      </div>
+
+      <button id="restartBtn" class="start-btn">게임 다시 하기</button>
+    </div>
+  </div>
+
+  <!-- 비즈니스 로직 -->
+  <script>
+    // 상태 제어 데이터
+    const state = {
+      difficulty: 'easy',
+      timerLimit: 'none', // 'none', '1', '5' (분)
+      currentShape: 'circle',
+      currentColor: '#4CA3FF', // 디폴트 컬러
+      timerInterval: null,
+      timeLeft: 0,
+      targetPattern: null,
+      
+      // 그리기 스택 (Undo / Redo)
+      undoStack: [],
+      redoStack: []
+    };
+
+    // 사용 가능한 팔레트 — 도안에 쓰이는 모든 색이 반드시 이 목록 안에 있어야 함
+    const PALETTE = [
+      { name: '빨간색',   hex: '#EF4444' },
+      { name: '주황색',   hex: '#FF7A45' },
+      { name: '노란색',   hex: '#FFD043' },
+      { name: '연두색',   hex: '#84CC16' },
+      { name: '초록색',   hex: '#10B981' },
+      { name: '청록색',   hex: '#06B6D4' },
+      { name: '하늘색',   hex: '#4CA3FF' },
+      { name: '파란색',   hex: '#3B82F6' },
+      { name: '남색',     hex: '#1E3A8A' },
+      { name: '보라색',   hex: '#A855F7' },
+      { name: '핑크색',   hex: '#EC4899' },
+      { name: '연핑크색', hex: '#FBCFE8' },
+      { name: '살구색',   hex: '#FDBA74' },
+      { name: '갈색',     hex: '#92400E' },
+      { name: '연갈색',   hex: '#D97706' },
+      { name: '베이지색', hex: '#FDE68A' },
+      { name: '연회색',   hex: '#D1D5DB' },
+      { name: '회색',     hex: '#6B7280' },
+      { name: '진회색',   hex: '#374151' },
+      { name: '검은색',   hex: '#111827' },
+      { name: '흰색',     hex: '#FFFFFF' },
+      { name: '크림색',   hex: '#FFFDE7' },
+      { name: '연하늘색', hex: '#BAE6FD' },
+      { name: '연초록색', hex: '#BBF7D0' }
+    ];
+
+    // DOM 캐싱
+    const setupScreen = document.getElementById('setupScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const resultScreen = document.getElementById('resultScreen');
+    const timerDisplay = document.getElementById('timerDisplay');
+    
+    const userCanvas = document.getElementById('userCanvas');
+    const userCtx = userCanvas.getContext('2d');
+    const targetCanvas = document.getElementById('targetCanvas');
+    const targetCtx = targetCanvas.getContext('2d');
+
+    // 1. 설정 세그먼트 버튼 제어
+    function initSegmentedButtons(groupId, callback) {
+      const container = document.getElementById(groupId);
+      const buttons = container.querySelectorAll('button');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          callback(btn.dataset.val);
+        });
+      });
+    }
+
+    initSegmentedButtons('difficultyGroup', (val) => { state.difficulty = val; });
+    initSegmentedButtons('timerGroup', (val) => { state.timerLimit = val; });
+
+    // 2. 그리기 툴바 제어
+    const shapeButtons = document.querySelectorAll('#shapeGroup button');
+    shapeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        shapeButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.currentShape = btn.dataset.shape;
+      });
+    });
+
+    const colorPickerContainer = document.getElementById('colorPicker');
+    PALETTE.forEach(c => {
+      const btn = document.createElement('div');
+      btn.className = 'color-btn';
+      btn.style.backgroundColor = c.hex;
+      btn.dataset.hex = c.hex;
+      if (c.hex === state.currentColor) btn.classList.add('active');
+      
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.currentColor = c.hex;
+      });
+      colorPickerContainer.appendChild(btn);
+    });
+
+    // 3. 타이머 제어
+    function startTimer() {
+      if (state.timerLimit === 'none') {
+        timerDisplay.style.display = 'none';
+        return;
+      }
+      timerDisplay.style.display = 'block';
+      state.timeLeft = parseInt(state.timerLimit) * 60;
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        state.timeLeft--;
+        updateTimerUI();
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerInterval);
+          alert('제한 시간이 종료되었습니다! 결과 페이지로 이동합니다.');
+          finishGame();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const min = Math.floor(state.timeLeft / 60);
+      const sec = state.timeLeft % 60;
+      timerDisplay.textContent = `${min}:${sec < 10 ? '0' : ''}${sec}`;
+    }
+
+    // 4. 난이도별 도안 렌더링 빌더 — 모든 color는 PALETTE hex와 일치
+    const PATTERNS = {
+      // ─── 난이도 하: 도형 2~4개 ───
+      easy: [
+        {
+          name: '눈사람',
+          shapes: [
+            { type: 'circle', cx: 160, cy: 225, r: 65, color: '#D1D5DB' },
+            { type: 'circle', cx: 160, cy: 125, r: 42, color: '#D1D5DB' },
+            { type: 'rect',   x: 128, y:  65, w: 64, h: 22, color: '#374151' }
+          ]
+        },
+        {
+          name: '해',
+          shapes: [
+            { type: 'circle', cx: 160, cy: 160, r: 75, color: '#FFD043' },
+            { type: 'circle', cx: 160, cy: 160, r: 48, color: '#FF7A45' }
+          ]
+        },
+        {
+          name: '신호등',
+          shapes: [
+            { type: 'rect',   x: 118, y:  55, w: 84, h: 210, color: '#374151' },
+            { type: 'circle', cx: 160, cy: 108, r: 26, color: '#EF4444' },
+            { type: 'circle', cx: 160, cy: 160, r: 26, color: '#FFD043' },
+            { type: 'circle', cx: 160, cy: 212, r: 26, color: '#10B981' }
+          ]
+        },
+        {
+          name: '무지개',
+          shapes: [
+            { type: 'circle', cx: 160, cy: 265, r: 148, color: '#EF4444' },
+            { type: 'circle', cx: 160, cy: 265, r: 126, color: '#FF7A45' },
+            { type: 'circle', cx: 160, cy: 265, r: 104, color: '#FFD043' },
+            { type: 'circle', cx: 160, cy: 265, r:  82, color: '#10B981' },
+            { type: 'circle', cx: 160, cy: 265, r:  60, color: '#4CA3FF' },
+            { type: 'circle', cx: 160, cy: 265, r:  38, color: '#A855F7' },
+            { type: 'rect',   x:   0, y: 265,  w: 320, h: 60, color: '#FFFFFF' }
+          ]
+        },
+        {
+          name: '달걀프라이',
+          shapes: [
+            { type: 'circle', cx: 160, cy: 170, r: 82, color: '#FFFDE7' },
+            { type: 'circle', cx: 160, cy: 170, r: 40, color: '#FFD043' }
+          ]
+        },
+        {
+          name: '물방울',
+          shapes: [
+            { type: 'circle',   cx: 160, cy: 195, r: 72, color: '#4CA3FF' },
+            { type: 'triangle', x1: 100, y1: 195, x2: 220, y2: 195, tx: 160, ty: 68, color: '#4CA3FF' }
+          ]
+        },
+        {
+          name: '사과',
+          shapes: [
+            { type: 'circle',   cx: 160, cy: 178, r: 90, color: '#EF4444' },
+            { type: 'rect',     x: 154, y:  68, w: 12, h: 42, color: '#92400E' },
+            { type: 'triangle', x1: 166, y1: 68, x2: 210, y2: 68, tx: 188, ty: 38, color: '#10B981' }
+          ]
+        },
+        {
+          name: '얼굴',
+          shapes: [
+            { type: 'circle', cx: 160, cy: 160, r: 110, color: '#FDBA74' },
+            { type: 'circle', cx: 120, cy: 130, r:  18, color: '#111827' },
+            { type: 'circle', cx: 200, cy: 130, r:  18, color: '#111827' },
+            { type: 'circle', cx: 160, cy: 198, r:  30, color: '#EF4444' }
+          ]
+        }
+      ],
+
+      // ─── 난이도 중: 도형 5~7개 ───
+      medium: [
+        {
+          name: '집',
+          shapes: [
+            { type: 'rect',     x:  88, y: 148, w: 144, h: 132, color: '#FDBA74' },
+            { type: 'triangle', x1: 64, y1: 148, x2: 256, y2: 148, tx: 160, ty: 66, color: '#EF4444' },
+            { type: 'rect',     x: 136, y: 208, w:  48, h:  72, color: '#92400E' },
+            { type: 'rect',     x:  96, y: 174, w:  40, h:  40, color: '#BAE6FD' },
+            { type: 'rect',     x: 184, y: 174, w:  40, h:  40, color: '#BAE6FD' }
+          ]
+        },
+        {
+          name: '소나무',
+          shapes: [
+            { type: 'rect',     x: 144, y: 220, w: 32, h: 76,  color: '#92400E' },
+            { type: 'triangle', x1: 68, y1: 220, x2: 252, y2: 220, tx: 160, ty: 138, color: '#10B981' },
+            { type: 'triangle', x1: 88, y1: 154, x2: 232, y2: 154, tx: 160, ty:  88, color: '#10B981' },
+            { type: 'circle',   cx: 160, cy: 66, r: 18, color: '#FFD043' }
+          ]
+        },
+        {
+          name: '자동차',
+          shapes: [
+            { type: 'rect',   x:  48, y: 168, w: 224, h:  82, color: '#EF4444' },
+            { type: 'rect',   x:  88, y: 118, w: 144, h:  72, color: '#EF4444' },
+            { type: 'circle', cx:  94, cy: 258, r: 30, color: '#374151' },
+            { type: 'circle', cx: 226, cy: 258, r: 30, color: '#374151' },
+            { type: 'rect',   x:  98, y: 128, w:  52, h:  46, color: '#BAE6FD' },
+            { type: 'rect',   x: 170, y: 128, w:  52, h:  46, color: '#BAE6FD' }
+          ]
+        },
+        {
+          name: '배',
+          shapes: [
+            { type: 'triangle', x1:  38, y1: 238, x2: 282, y2: 238, tx: 160, ty: 295, color: '#92400E' },
+            { type: 'rect',     x: 146, y:  68, w: 10, h: 172, color: '#374151' },
+            { type: 'triangle', x1: 156, y1:  68, x2: 156, y2: 188, tx: 238, ty: 128, color: '#FFFFFF' },
+            { type: 'rect',     x:  38, y: 228, w: 244, h:  20, color: '#4CA3FF' }
+          ]
+        },
+        {
+          name: '꽃',
+          shapes: [
+            { type: 'circle', cx: 160, cy:  98, r: 30, color: '#EC4899' },
+            { type: 'circle', cx: 222, cy: 138, r: 30, color: '#EC4899' },
+            { type: 'circle', cx: 222, cy: 212, r: 30, color: '#EC4899' },
+            { type: 'circle', cx:  98, cy: 138, r: 30, color: '#EC4899' },
+            { type: 'circle', cx:  98, cy: 212, r: 30, color: '#EC4899' },
+            { type: 'circle', cx: 160, cy: 262, r: 30, color: '#EC4899' },
+            { type: 'circle', cx: 160, cy: 175, r: 40, color: '#FFD043' }
+          ]
+        },
+        {
+          name: '마을',
+          shapes: [
+            { type: 'rect',     x:  18, y: 178, w: 100, h: 112, color: '#FDBA74' },
+            { type: 'triangle', x1:   8, y1: 178, x2: 128, y2: 178, tx:  68, ty: 118, color: '#EF4444' },
+            { type: 'rect',     x: 178, y: 198, w:  92, h:  92, color: '#BAE6FD' },
+            { type: 'triangle', x1: 168, y1: 198, x2: 280, y2: 198, tx: 224, ty: 148, color: '#FF7A45' },
+            { type: 'rect',     x:   0, y: 288, w: 320, h:  32, color: '#10B981' }
+          ]
+        },
+        {
+          name: '고양이 얼굴',
+          shapes: [
+            { type: 'circle',   cx: 160, cy: 178, r: 100, color: '#D97706' },
+            { type: 'triangle', x1:  80, y1:  92, x2: 130, y2:  92, tx:  96, ty:  44, color: '#D97706' },
+            { type: 'triangle', x1: 190, y1:  92, x2: 240, y2:  92, tx: 224, ty:  44, color: '#D97706' },
+            { type: 'circle',   cx: 128, cy: 158, r: 22, color: '#111827' },
+            { type: 'circle',   cx: 192, cy: 158, r: 22, color: '#111827' },
+            { type: 'circle',   cx: 160, cy: 200, r: 14, color: '#EC4899' }
+          ]
+        },
+        {
+          name: '피자',
+          shapes: [
+            { type: 'circle', cx: 160, cy: 160, r: 120, color: '#D97706' },
+            { type: 'circle', cx: 160, cy: 160, r: 100, color: '#FF7A45' },
+            { type: 'circle', cx: 118, cy: 138, r:  18, color: '#EF4444' },
+            { type: 'circle', cx: 185, cy: 128, r:  18, color: '#EF4444' },
+            { type: 'circle', cx: 155, cy: 192, r:  18, color: '#EF4444' },
+            { type: 'circle', cx: 210, cy: 178, r:  14, color: '#10B981' }
+          ]
+        },
+        {
+          name: '나비',
+          shapes: [
+            { type: 'circle', cx:  96, cy: 130, r: 62, color: '#A855F7' },
+            { type: 'circle', cx: 224, cy: 130, r: 62, color: '#A855F7' },
+            { type: 'circle', cx:  96, cy: 210, r: 46, color: '#EC4899' },
+            { type: 'circle', cx: 224, cy: 210, r: 46, color: '#EC4899' },
+            { type: 'rect',   x: 154, y:  78, w: 12, h: 164, color: '#374151' }
+          ]
+        }
+      ],
+
+      // ─── 난이도 상: 도형 7~9개 ───
+      hard: [
+        {
+          name: '로켓',
+          shapes: [
+            { type: 'rect',     x: 122, y: 108, w: 76, h: 130, color: '#D1D5DB' },
+            { type: 'triangle', x1: 122, y1: 108, x2: 198, y2: 108, tx: 160, ty: 38, color: '#EF4444' },
+            { type: 'triangle', x1:  82, y1: 238, x2: 122, y2: 238, tx: 122, ty: 175, color: '#6B7280' },
+            { type: 'triangle', x1: 198, y1: 238, x2: 238, y2: 238, tx: 198, ty: 175, color: '#6B7280' },
+            { type: 'circle',   cx: 160, cy: 168, r: 22, color: '#4CA3FF' },
+            { type: 'rect',     x: 133, y: 238, w: 54, h: 28, color: '#FF7A45' }
+          ]
+        },
+        {
+          name: '로봇',
+          shapes: [
+            { type: 'rect',   x:  90, y:  50, w: 140, h:  98, color: '#D1D5DB' },
+            { type: 'rect',   x: 100, y: 148, w: 120, h: 112, color: '#6B7280' },
+            { type: 'rect',   x:  54, y: 154, w:  40, h:  82, color: '#6B7280' },
+            { type: 'rect',   x: 226, y: 154, w:  40, h:  82, color: '#6B7280' },
+            { type: 'rect',   x: 120, y: 260, w:  30, h:  50, color: '#6B7280' },
+            { type: 'rect',   x: 170, y: 260, w:  30, h:  50, color: '#6B7280' },
+            { type: 'circle', cx: 135, cy:  99, r: 20, color: '#4CA3FF' },
+            { type: 'circle', cx: 185, cy:  99, r: 20, color: '#EF4444' },
+            { type: 'rect',   x: 120, y: 174, w:  80, h: 28, color: '#FFD043' }
+          ]
+        },
+        {
+          name: '우주',
+          shapes: [
+            { type: 'circle', cx: 160, cy: 160, r: 140, color: '#1E3A8A' },
+            { type: 'circle', cx:  80, cy: 100, r: 26,  color: '#FFD043' },
+            { type: 'circle', cx: 240, cy: 200, r: 36,  color: '#6B7280' },
+            { type: 'circle', cx: 100, cy: 230, r: 20,  color: '#D1D5DB' },
+            { type: 'circle', cx: 195, cy:  90, r: 12,  color: '#FFFFFF' },
+            { type: 'circle', cx: 130, cy: 155, r:  8,  color: '#FFFFFF' },
+            { type: 'circle', cx: 220, cy: 130, r:  8,  color: '#FFFFFF' },
+            { type: 'circle', cx: 170, cy: 230, r:  6,  color: '#FFFFFF' }
+          ]
+        },
+        {
+          name: '케이크',
+          shapes: [
+            { type: 'rect',   x:  58, y: 158, w: 204, h: 122, color: '#FDBA74' },
+            { type: 'rect',   x:  58, y: 128, w: 204, h:  42, color: '#FFFFFF' },
+            { type: 'rect',   x: 146, y:  58, w: 14,  h:  82, color: '#FFD043' },
+            { type: 'circle', cx: 153, cy:  52, r: 11, color: '#EF4444' },
+            { type: 'circle', cx:  98, cy: 200, r: 14, color: '#EC4899' },
+            { type: 'circle', cx: 160, cy: 200, r: 14, color: '#A855F7' },
+            { type: 'circle', cx: 222, cy: 200, r: 14, color: '#10B981' },
+            { type: 'rect',   x:  58, y: 268, w: 204, h: 12, color: '#FF7A45' }
+          ]
+        },
+        {
+          name: '물고기',
+          shapes: [
+            { type: 'circle',   cx: 150, cy: 160, r: 82, color: '#4CA3FF' },
+            { type: 'triangle', x1: 218, y1: 108, x2: 218, y2: 212, tx: 298, ty: 160, color: '#4CA3FF' },
+            { type: 'circle',   cx: 112, cy: 138, r: 20, color: '#FFFFFF' },
+            { type: 'circle',   cx: 112, cy: 138, r: 10, color: '#1E3A8A' },
+            { type: 'triangle', x1: 128, y1: 198, x2: 184, y2: 198, tx: 156, ty: 234, color: '#3B82F6' },
+            { type: 'rect',     x: 150, y: 154, w: 62, h: 10, color: '#FFFFFF' }
+          ]
+        },
+        {
+          name: '성',
+          shapes: [
+            { type: 'rect',     x:  58, y: 148, w: 204, h: 142, color: '#6B7280' },
+            { type: 'rect',     x:  58, y: 108, w:  52, h:  56, color: '#6B7280' },
+            { type: 'rect',     x: 210, y: 108, w:  52, h:  56, color: '#6B7280' },
+            { type: 'triangle', x1:  58, y1: 108, x2: 110, y2: 108, tx:  84, ty:  62, color: '#EF4444' },
+            { type: 'triangle', x1: 210, y1: 108, x2: 262, y2: 108, tx: 236, ty:  62, color: '#EF4444' },
+            { type: 'rect',     x: 138, y: 218, w:  44, h:  72, color: '#92400E' },
+            { type: 'circle',   cx: 160, cy: 188, r: 24, color: '#4CA3FF' },
+            { type: 'rect',     x:  52, y: 146, w: 216, h: 14, color: '#374151' }
+          ]
+        },
+        {
+          name: '사람',
+          shapes: [
+            { type: 'circle', cx: 160, cy:  65, r: 38, color: '#FDBA74' },
+            { type: 'rect',   x: 118, y: 108, w:  84, h:  98, color: '#3B82F6' },
+            { type: 'rect',   x:  68, y: 112, w:  52, h:  22, color: '#3B82F6' },
+            { type: 'rect',   x: 200, y: 112, w:  52, h:  22, color: '#3B82F6' },
+            { type: 'rect',   x: 120, y: 206, w:  30, h:  80, color: '#374151' },
+            { type: 'rect',   x: 170, y: 206, w:  30, h:  80, color: '#374151' }
+          ]
+        },
+        {
+          name: '강아지',
+          shapes: [
+            { type: 'circle',   cx: 160, cy: 198, r: 75, color: '#D97706' },
+            { type: 'circle',   cx: 160, cy:  98, r: 52, color: '#D97706' },
+            { type: 'triangle', x1:  94, y1:  56, x2: 130, y2:  56, tx: 108, ty:  14, color: '#92400E' },
+            { type: 'triangle', x1: 190, y1:  56, x2: 226, y2:  56, tx: 212, ty:  14, color: '#92400E' },
+            { type: 'circle',   cx: 142, cy:  82, r: 12, color: '#111827' },
+            { type: 'circle',   cx: 178, cy:  82, r: 12, color: '#111827' },
+            { type: 'circle',   cx: 160, cy: 108, r:  9, color: '#111827' }
+          ]
+        },
+        {
+          name: '마을 풍경',
+          shapes: [
+            { type: 'rect',     x:   0, y: 230, w: 320, h:  90, color: '#10B981' },
+            { type: 'rect',     x:  14, y: 155, w:  96, h:  80, color: '#FDBA74' },
+            { type: 'triangle', x1:   6, y1: 155, x2: 118, y2: 155, tx:  62, ty:  98, color: '#EF4444' },
+            { type: 'rect',     x: 210, y: 170, w:  88, h:  65, color: '#BAE6FD' },
+            { type: 'triangle', x1: 202, y1: 170, x2: 306, y2: 170, tx: 254, ty: 122, color: '#FF7A45' },
+            { type: 'circle',   cx: 260, cy:  72, r: 46, color: '#FFD043' },
+            { type: 'rect',     x:  50, y: 188, w: 28, h: 47, color: '#92400E' },
+            { type: 'rect',     x: 232, y: 202, w: 28, h: 33, color: '#92400E' }
+          ]
+        }
+      ]
+    };
+
+    function drawTargetPattern() {
+      // 캔버스 초기화 - 화이트 배경
+      targetCtx.fillStyle = '#FFFFFF';
+      targetCtx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+      const patternsList = PATTERNS[state.difficulty];
+      const selected = patternsList[Math.floor(Math.random() * patternsList.length)];
+      state.targetPattern = selected;
+
+      // 도안 렌더링
+      selected.shapes.forEach(s => {
+        targetCtx.fillStyle = s.color;
+        targetCtx.beginPath();
+        if (s.type === 'rect') {
+          targetCtx.fillRect(s.x, s.y, s.w, s.h);
+        } else if (s.type === 'circle') {
+          targetCtx.arc(s.cx, s.cy, s.r, 0, Math.PI * 2);
+          targetCtx.fill();
+        } else if (s.type === 'triangle') {
+          targetCtx.moveTo(s.x1, s.y1);
+          targetCtx.lineTo(s.x2, s.y2);
+          targetCtx.lineTo(s.tx, s.ty);
+          targetCtx.closePath();
+          targetCtx.fill();
+        }
+      });
+
+      // 게임 중 색상 힌트 칩 렌더링
+      const hintChips = document.getElementById('hintColorChips');
+      hintChips.innerHTML = '';
+      const usedColors = new Set();
+      selected.shapes.forEach(s => usedColors.add(s.color.toUpperCase()));
+      usedColors.forEach(hex => {
+        const found = PALETTE.find(p => p.hex.toUpperCase() === hex) || { name: '도안색', hex };
+        const wrap = document.createElement('div');
+        wrap.className = 'chip-container';
+        const chip = document.createElement('div');
+        chip.className = 'color-chip';
+        chip.style.backgroundColor = found.hex;
+        const tip = document.createElement('div');
+        tip.className = 'tooltip';
+        tip.textContent = `${found.name} (${found.hex})`;
+        wrap.appendChild(chip);
+        wrap.appendChild(tip);
+        hintChips.appendChild(wrap);
+      });
+    }
+
+    // 5. 사용자가 직접 그리는 그리기 인터랙션 (Canvas 2D)
+    let drawState = {
+      isDrawing: false,
+      startX: 0,
+      startY: 0,
+      currX: 0,
+      currY: 0
+    };
+
+    // Canvas 버퍼 및 스택 초기 데이터 로드
+    function saveCanvasState() {
+      state.undoStack.push(userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height));
+      state.redoStack = []; // 새로운 동작 발생 시 레두 스택 초기화
+    }
+
+    function clearUserCanvas() {
+      userCtx.fillStyle = '#FFFFFF';
+      userCtx.fillRect(0, 0, userCanvas.width, userCanvas.height);
+    }
+
+    function initUserCanvas() {
+      clearUserCanvas();
+      state.undoStack = [];
+      state.redoStack = [];
+      // 초기 공백 상태 세이브
+      saveCanvasState();
+    }
+
+    // 드래그 좌표 보정
+    function getCanvasCoordinates(e) {
+      const rect = userCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: Math.round(clientX - rect.left),
+        y: Math.round(clientY - rect.top)
+      };
+    }
+
+    // 도형을 실제로 드로잉하는 공용 그리기 함수
+    function drawShape(ctx, shape, x1, y1, x2, y2, color, isFill) {
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+
+      if (shape === 'rect') {
+        const x = Math.min(x1, x2);
+        const y = Math.min(y1, y2);
+        const w = Math.abs(x1 - x2);
+        const h = Math.abs(y1 - y2);
+        if (isFill) {
+          ctx.fillRect(x, y, w, h);
+        } else {
+          ctx.strokeRect(x, y, w, h);
+        }
+      } else if (shape === 'circle') {
+        const r = Math.hypot(x2 - x1, y2 - y1);
+        ctx.arc(x1, y1, r, 0, Math.PI * 2);
+        if (isFill) {
+          ctx.fill();
+        } else {
+          ctx.stroke();
+        }
+      } else if (shape === 'triangle') {
+        // 꼭짓점이 드래그 중심 상단에 있는 삼각형 묘사
+        const midX = (x1 + x2) / 2;
+        ctx.moveTo(x1, y2);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(midX, y1);
+        ctx.closePath();
+        if (isFill) {
+          ctx.fill();
+        } else {
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 드로잉 마우스 이벤트 정의
+    function onDrawStart(x, y) {
+      drawState.isDrawing = true;
+      drawState.startX = x;
+      drawState.startY = y;
+      drawState.currX = x;
+      drawState.currY = y;
+    }
+
+    function onDrawMove(x, y) {
+      if (!drawState.isDrawing) return;
+      drawState.currX = x;
+      drawState.currY = y;
+
+      // 이전 스택 복구 후 드래그 피드백용 임시 선 렌더링
+      const lastState = state.undoStack[state.undoStack.length - 1];
+      if (lastState) {
+        userCtx.putImageData(lastState, 0, 0);
+      } else {
+        clearUserCanvas();
+      }
+
+      // 피드백 점선/실선 가이드라인 출력
+      drawShape(userCtx, state.currentShape, drawState.startX, drawState.startY, drawState.currX, drawState.currY, state.currentColor, false);
+    }
+
+    function onDrawEnd() {
+      if (!drawState.isDrawing) return;
+      drawState.isDrawing = false;
+
+      // 이전 스택 복구 후 최종 채워진 도형 덮어쓰기
+      const lastState = state.undoStack[state.undoStack.length - 1];
+      if (lastState) {
+        userCtx.putImageData(lastState, 0, 0);
+      }
+
+      // 최종적으로 색 채우기 그리기 수행
+      drawShape(userCtx, state.currentShape, drawState.startX, drawState.startY, drawState.currX, drawState.currY, state.currentColor, true);
+      
+      // 그린 최종 캔버스 저장
+      saveCanvasState();
+    }
+
+    userCanvas.addEventListener('mousedown', (e) => {
+      const coords = getCanvasCoordinates(e);
+      onDrawStart(coords.x, coords.y);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const coords = getCanvasCoordinates(e);
+      onDrawMove(coords.x, coords.y);
+    });
+
+    window.addEventListener('mouseup', () => {
+      onDrawEnd();
+    });
+
+    // 모바일 터치 대응
+    userCanvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const coords = getCanvasCoordinates(e);
+      onDrawStart(coords.x, coords.y);
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      const coords = getCanvasCoordinates(e);
+      onDrawMove(coords.x, coords.y);
+    });
+
+    window.addEventListener('touchend', () => {
+      onDrawEnd();
+    });
+
+    // 6. 실행 취소 / 다시 실행 로직
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (state.undoStack.length > 1) {
+        const current = state.undoStack.pop();
+        state.redoStack.push(current);
+        const prev = state.undoStack[state.undoStack.length - 1];
+        userCtx.putImageData(prev, 0, 0);
+      }
+    });
+
+    document.getElementById('redoBtn').addEventListener('click', () => {
+      if (state.redoStack.length > 0) {
+        const next = state.redoStack.pop();
+        state.undoStack.push(next);
+        userCtx.putImageData(next, 0, 0);
+      }
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (confirm('캔버스를 초기화하시겠습니까?')) {
+        initUserCanvas();
+      }
+    });
+
+    // 7. 게임 시작 및 완료 흐름
+    document.getElementById('startBtn').addEventListener('click', () => {
+      setupScreen.style.display = 'none';
+      gameScreen.style.display = 'grid';
+      
+      drawTargetPattern();
+      initUserCanvas();
+      startTimer();
+    });
+
+    document.getElementById('completeBtn').addEventListener('click', () => {
+      if (confirm('그림 그리기를 완료하고 유사도 결과를 분석하시겠습니까?')) {
+        finishGame();
+      }
+    });
+
+    // 8. 픽셀 유사도 분석 및 결과 산출 엔진
+    function calculateSimilarity() {
+      const imgA = userCtx.getImageData(0, 0, userCanvas.width, userCanvas.height).data;
+      const imgB = targetCtx.getImageData(0, 0, targetCanvas.width, targetCanvas.height).data;
+
+      const totalPixels = imgA.length / 4;
+
+      // --- 배경 픽셀 감지 (흰색: R>=250, G>=250, B>=250) ---
+      function isBg(data, i) {
+        return data[i] >= 250 && data[i+1] >= 250 && data[i+2] >= 250;
+      }
+
+      // 타겟에서 채색된 픽셀 집합 구성
+      let targetColored = 0;
+      let userColored = 0;
+
+      // 1) 채색 픽셀 겹침(overlap) 점수: 타겟에 색이 있는 곳에서 유저도 비슷한 색인 픽셀 수
+      let overlapMatch = 0;
+      const colorTolerance = 50;
+
+      for (let i = 0; i < imgA.length; i += 4) {
+        const aBg = isBg(imgA, i);
+        const bBg = isBg(imgB, i);
+
+        if (!bBg) targetColored++;
+        if (!aBg) userColored++;
+
+        // 타겟이 채색된 곳: 유저도 비슷한 색으로 칠했으면 overlap 점수
+        if (!bBg) {
+          const dR = Math.abs(imgA[i]   - imgB[i]);
+          const dG = Math.abs(imgA[i+1] - imgB[i+1]);
+          const dB = Math.abs(imgA[i+2] - imgB[i+2]);
+          if (dR < colorTolerance && dG < colorTolerance && dB < colorTolerance) {
+            overlapMatch++;
+          }
+        }
+      }
+
+      if (targetColored === 0) return 0;
+
+      // 2) 타겟 채색 영역 커버율 (얼마나 맞게 덮었나)
+      const coverScore = overlapMatch / targetColored; // 0~1
+
+      // 3) 면적 패널티: 유저가 너무 많이 그리거나 너무 적게 그린 경우 감점
+      //    비율이 1에 가까울수록 패널티 없음
+      let areaRatio;
+      if (userColored === 0 && targetColored === 0) {
+        areaRatio = 1;
+      } else if (userColored === 0 || targetColored === 0) {
+        areaRatio = 0;
+      } else {
+        areaRatio = Math.min(userColored, targetColored) / Math.max(userColored, targetColored);
+      }
+
+      // 4) 배경 일치 보너스 (전체 배경 대비 공백 부분도 맞으면 약간 반영)
+      let bgMatch = 0;
+      for (let i = 0; i < imgA.length; i += 4) {
+        if (isBg(imgA, i) && isBg(imgB, i)) bgMatch++;
+      }
+      const bgScore = bgMatch / totalPixels; // 0~1
+
+      // 최종 점수: 채색 커버율 60% + 면적 일치 30% + 배경 일치 10%
+      const finalScore = coverScore * 0.60 + areaRatio * 0.30 + bgScore * 0.10;
+
+      return Math.min(Math.max(Math.round(finalScore * 100), 0), 100);
+    }
+
+    function finishGame() {
+      clearInterval(state.timerInterval);
+      
+      const similarity = calculateSimilarity();
+      
+      // UI 전환
+      gameScreen.style.display = 'none';
+      timerDisplay.style.display = 'none';
+      resultScreen.style.display = 'flex';
+
+      document.getElementById('similarityScore').textContent = `${similarity}%`;
+
+      // 1) 잘한 부분 / 아쉬운 부분 멘트 텍스트 분기 처리
+      const praiseText = document.getElementById('praiseText');
+      const adviceText = document.getElementById('adviceText');
+
+      if (similarity >= 80) {
+        praiseText.textContent = '도형의 크기와 균형, 그리고 배치 위치가 완벽합니다! 원본과 육안으로 거의 구분이 안 될 만큼 정교하게 카피해냈습니다.';
+        adviceText.textContent = '도형 경계선 부분의 미세한 픽셀 보간 편차 외에는 아쉬운 점이 전혀 보이지 않는 환상적인 복사 품질입니다.';
+      } else if (similarity >= 55) {
+        praiseText.textContent = '제시된 그림의 레이아웃 구조와 각 도형의 핵심 색상 특징을 기민하게 잘 파악하고 구현하셨습니다.';
+        adviceText.textContent = '도형을 겹쳐 그릴 때 크기 스케일을 조금 더 크게 잡거나, 타겟의 중심 좌표와 어긋나지 않도록 중심축을 꼼꼼히 체크해 보세요.';
+      } else {
+        praiseText.textContent = '원, 사각형, 삼각형 도구를 적절히 탐색하고 제한 시간 안에 그림을 과감하게 완성해낸 속도감과 끈기가 아주 돋보입니다.';
+        adviceText.textContent = '타겟 도안의 레이아웃과 도구를 유심히 관찰한 뒤 알맞은 색상 칩을 매칭하세요. 또한 도형을 드래그할 때 더 넓은 반경으로 그려 공간을 채워보세요.';
+      }
+
+      // 2) 도안 사용 색상 Hover 피드백 칩스 동적 구성
+      const chipsContainer = document.getElementById('targetColorChips');
+      chipsContainer.innerHTML = '';
+
+      // 타겟 패턴에서 고유한 색상(배경 제외) 필터링
+      const uniqueColors = new Set();
+      state.targetPattern.shapes.forEach(s => uniqueColors.add(s.color.toUpperCase()));
+
+      uniqueColors.forEach(hex => {
+        const found = PALETTE.find(p => p.hex.toUpperCase() === hex) || { name: '도안색', hex: hex };
+        
+        const container = document.createElement('div');
+        container.className = 'chip-container';
+
+        const chip = document.createElement('div');
+        chip.className = 'color-chip';
+        chip.style.backgroundColor = found.hex;
+
+        const tooltip = document.createElement('div');
+        tooltip.className = 'tooltip';
+        tooltip.textContent = `${found.name} (${found.hex})`;
+
+        container.appendChild(chip);
+        container.appendChild(tooltip);
+        chipsContainer.appendChild(container);
+      });
+    }
+
+    // 9. 리셋 및 다시 시작
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      resultScreen.style.display = 'none';
+      setupScreen.style.display = 'flex';
+    });
+  </script>
+</body>
+</html>
