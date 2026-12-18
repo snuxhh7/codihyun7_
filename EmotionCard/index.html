@@ -1045,26 +1045,47 @@ const SVG_ICON_MUTED  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25
 const bgmAudio = new Audio(RECORD_TRACKS[0].file);
 bgmAudio.preload = 'auto';
 bgmAudio.volume = 0.7;
-bgmAudio.loop = false; // 'one' 모드에서만 true (ended 핸들링과 충돌하지 않도록)
+bgmAudio.loop = false;
+document.body.appendChild(bgmAudio);
 
 let _audioCtx = null;
+let _audioUnlocked = false;
 let _bgmStarted = false;
 let _seeking = false;
 
 function ensureAudioUnlock(){
+  if(_audioUnlocked) return;
   try{
     if(!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if(_audioCtx.state === 'suspended') _audioCtx.resume();
   }catch(e){}
+  // iOS: 무음 버퍼 재생으로 오디오 컨텍스트 강제 활성화
+  try{
+    if(_audioCtx){
+      const buf = _audioCtx.createBuffer(1,1,22050);
+      const src = _audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(_audioCtx.destination);
+      src.start(0);
+    }
+  }catch(e){}
+  _audioUnlocked = true;
 }
 
-/* 첫 사용자 클릭 시 autoplay 정책 우회 + MainBGM 시작 */
+/* 첫 사용자 제스처 시 autoplay 정책 우회 + MainBGM 시작 */
 function ensureBGM(){
   if(_bgmStarted) return;
   _bgmStarted = true;
-  ensureAudioUnlock();
   if(!state.playing){ state.playing = true; updateVinyl(); updateMpUI(); }
-  bgmAudio.play().catch(()=>{});
+  // muted로 먼저 재생 시도 (안드로이드/iOS autoplay 정책 우회)
+  bgmAudio.muted = true;
+  bgmAudio.play().then(()=>{
+    bgmAudio.muted = false; // 재생 성공 후 unmute
+  }).catch(()=>{
+    // 실패 시 muted 해제 후 재시도
+    bgmAudio.muted = false;
+    bgmAudio.play().catch(()=>{});
+  });
 }
 
 function fmtTime(t){
@@ -1086,7 +1107,7 @@ function setTrack(i, forcePlay){
   $('#mpDuration').textContent = '0:00';
   if(wasPlaying){
     state.playing = true;
-    ensureAudioUnlock();
+    bgmAudio.load();
     bgmAudio.play().catch(()=>{});
   }
   updateVinyl();
@@ -1188,6 +1209,8 @@ Object.keys(WN_TRACKS).forEach(k=>{
   const a = new Audio(WN_TRACKS[k]);
   a.loop = true;
   a.volume = 0.4;
+  a.preload = 'auto';
+  document.body.appendChild(a);
   wnAudio[k] = a;
 });
 
@@ -1205,11 +1228,21 @@ function syncWnUI(){
 
 $$('.wn-switch').forEach(b=>{
   b.addEventListener('click', e=>{
-    e.stopPropagation();
+    e.stopPropagation(); // 설정 패널 닫힘 방지
     const k = b.dataset.wn;
     const a = wnAudio[k];
-    if(a.paused){ ensureAudioUnlock(); a.play().catch(()=>{}); }
-    else { a.pause(); }
+    if(a.paused){
+      ensureAudioUnlock();
+      // muted→play→unmute 패턴으로 안드로이드/iOS 정책 우회
+      a.muted = true;
+      a.load();
+      a.play().then(()=>{ a.muted = false; }).catch(()=>{
+        a.muted = false;
+        a.play().catch(()=>{});
+      });
+    } else {
+      a.pause();
+    }
     syncWnUI();
   });
 });
@@ -1223,25 +1256,42 @@ syncWnUI();
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    AUDIO — CLICK SOUNDS (50ms debounce per type)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+// 미리 Audio 객체 생성해 재사용 (iOS에서 new Audio() 매번 생성 시 제스처 컨텍스트 손실 방지)
+const _clickAudio = {
+  base:     new Audio('sound/baseClick.mp3'),
+  option:   new Audio('sound/optionChoice.mp3'),
+  settings: new Audio('sound/settings.mp3'),
+};
+Object.values(_clickAudio).forEach(a=>{
+  a.volume = 0.4;
+  a.preload = 'auto';
+  document.body.appendChild(a);
+});
+
 const _clickTimes = {};
 function playClick(type='base'){
+  if(!_audioUnlocked) return; // unlock 전에는 재생 안 함
   const now = performance.now();
   if(_clickTimes[type] && now - _clickTimes[type] < 50) return;
   _clickTimes[type] = now;
-  const src = {base:'sound/baseClick.mp3', option:'sound/optionChoice.mp3', settings:'sound/settings.mp3'}[type];
-  if(!src) return;
-  const a = new Audio(src);
-  a.volume = 0.4;
+  const a = _clickAudio[type];
+  if(!a) return;
+  a.currentTime = 0;
   a.play().catch(()=>{});
 }
 
-document.addEventListener('click', e=>{
+// click + touchstart 모두 unlock 트리거로 사용
+function _unlockAndBGM(){
+  ensureAudioUnlock();
   ensureBGM();
+}
+document.addEventListener('touchstart', _unlockAndBGM, {once:false, passive:true});
+document.addEventListener('click', e=>{
+  _unlockAndBGM();
   const t = e.target;
   if(!(t && t.closest)) return;
   if(t.closest('#settingsBtn') || t.closest('#settingsPanel')){ playClick('settings'); return; }
   if(t.closest('.emotion-btn, .style-card, .ratio-btn, .orient-btn, #tagSwitch')){ playClick('option'); return; }
-  // 버튼이든 빈 배경이든 모두 base 클릭 재생
   playClick('base');
 }, true);
 
@@ -1643,13 +1693,15 @@ function saveCard(){
   }
 
   if(state.style === 'paper'){
-    // 점 격자
-    ctx.fillStyle = 'rgba(100,80,50,0.07)';
-    const spacing = W*0.055;
-    for(let x=pad;x<W-pad;x+=spacing){
-      for(let y=pad;y<H-pad;y+=spacing){
-        ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2); ctx.fill();
-      }
+    // CSS와 동일: 가로 줄무늬 (repeating-linear-gradient 재현)
+    ctx.strokeStyle = 'rgba(100,80,50,0.07)';
+    ctx.lineWidth = 1;
+    const lineSpacing = H / Math.round(H / (W * 0.022)); // CSS 23px 비율 환산
+    for(let y = lineSpacing; y < H; y += lineSpacing){
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
     }
   }
 
